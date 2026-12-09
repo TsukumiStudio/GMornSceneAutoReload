@@ -29,3 +29,15 @@ if grep -E 'ERROR:|SCRIPT ERROR:|WARNING:|Failed to load' "$editor_log"; then
 	exit 1
 fi
 "$godot_bin" --headless --path "$work_dir" --script verify.gd
+
+addon_copy="$work_dir/addons/gmorn_scene_auto_reload"
+sed 's/script="plugin.gd"/script="verify_editor.gd"/' "$addon_copy/plugin.cfg" > "$addon_copy/plugin.cfg.tmp"
+mv "$addon_copy/plugin.cfg.tmp" "$addon_copy/plugin.cfg"
+printf '%s\n' '[gd_scene format=3]' '' '[node name="VerifyScene" type="Node"]' > "$work_dir/verify_scene.tscn"
+"$godot_bin" --headless --editor --path "$work_dir" --quit-after 600 > "$editor_log" 2>&1
+if ! grep -q 'GMORN EXPLICIT REFRESH VERIFY: PASS' "$editor_log" ||
+	grep -E 'ERROR:|WARNING:|Failed to load' "$editor_log"; then
+	sed -n '1,100p' "$editor_log"
+	exit 1
+fi
+printf '%s\n' 'GMORN EXPLICIT REFRESH VERIFY: PASS'
